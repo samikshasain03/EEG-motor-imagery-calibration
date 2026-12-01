@@ -1,60 +1,106 @@
-# Decoding imagined hand movement from EEG
+# Decoding Imagined Hand Movement from EEG
 
-Can a model recognize whether a new participant was asked to imagine moving their left or right hand? This project compares a classical signal-processing model with an EEGNet-style convolutional neural network on recordings from 109 participants. A follow-up experiment asks how much the neural network benefits from seeing a few labeled examples from each new person.
+This project studies whether machine-learning models can tell if a person is imagining moving their left or right hand from their EEG signals.
 
-## From EEG recordings to model inputs
+It compares two approaches:
 
-The data come from the [PhysioNet EEG Motor Movement/Imagery Dataset](https://physionet.org/content/eegmmidb/1.0.0/). Runs 4, 8, and 12 contain the left- and right-fist imagery task. Each recording contains 64 EEG channels. The cue provides the label for each trial.
+- **CSP + LDA**, a classical signal-processing and machine-learning pipeline.
+- **EEGNet-style CNN**, a convolutional neural network designed for EEG data.
 
-1. Subtract the average across electrodes at each time point to give the channels a common reference.
-2. Apply an 8–30 Hz band-pass filter to retain the mu and beta frequency ranges associated with movement.
-3. Extract the signal from 1 to 4 seconds after each cue and resample each clip to 160 Hz. Including both endpoints gives 481 time points per channel.
+It also explores whether a small number of labeled examples from a new person can improve the CNN’s predictions for that person.
 
-## How well do the models transfer to new people?
+## Dataset
 
-Both models use the same participant split: 76 for training, 16 for validation, and 17 for testing. Each participant belongs to exactly one group. Balanced accuracy gives equal weight to recognizing left- and right-hand cues.
+The EEG recordings come from the [PhysioNet EEG Motor Movement/Imagery Dataset](https://physionet.org/content/eegmmidb/1.0.0/).
 
-| Model | What it learns | Test balanced accuracy |
+The project uses runs 4, 8, and 12, which contain imagined left- and right-hand movements, from participants 1–109. The cue shown during each recording provides the label for each trial.
+
+**The EEG data are not included in this GitHub repository.** When you run `main.py` with an internet connection, MNE downloads the required recordings from PhysioNet. The first run may take a while because it downloads data for many participants. You do not need to download or upload the dataset ZIP yourself.
+
+## Signal processing
+
+For each recording, the preprocessing script:
+
+1. Applies a common average reference across the EEG channels.
+2. Filters the signals to keep frequencies from 8 to 30 Hz, covering the mu and beta ranges commonly studied in motor imagery.
+3. Extracts each signal segment from 1 to 4 seconds after the cue.
+4. Resamples the segments to 160 Hz.
+5. Saves the processed signals and their left- or right-hand labels as compressed files in `data/processed/`.
+
+Each saved signal segment has 64 channels and 481 time points.
+
+## Experimental setup
+
+Participants are separated into three groups:
+
+- 76 participants for training
+- 16 participants for validation
+- 17 participants for testing
+
+Each participant belongs to only one group. Balanced accuracy gives equal importance to correctly recognizing left-hand and right-hand imagery.
+
+### Results
+
+| Model | Approach | Test balanced accuracy |
 |---|---|---:|
-| CSP + LDA | Common Spatial Patterns (CSP) learns combinations of electrodes that distinguish the two classes. Linear Discriminant Analysis (LDA) classifies their log power. | 55.9% |
-| EEGNet-style CNN | Convolutions learn patterns over time and across electrodes. Validation loss selects the training checkpoint. | 59.2% |
+| CSP + LDA | CSP finds spatial patterns that distinguish the two classes; LDA classifies them. | 55.9% |
+| EEGNet-style CNN | Convolutions learn patterns across EEG channels and time. | 59.2% |
 
-EEGNet scored **3.3 percentage points higher** on this split. Both scores pool clips from all three test runs.
+On this participant split, EEGNet scored 3.3 percentage points higher than CSP + LDA. These results measure performance on the selected test participants; they do not guarantee the same performance on other participants.
 
-## Does brief calibration help?
+### Brief calibration experiment
 
-For each new participant, the model starts from the same trained EEGNet weights. It uses 0, 4, or 8 labeled clips from run 4 to adapt its final classifier. The calibration clips are evenly divided between hands. Every setting is evaluated on the same clips from runs 8 and 12. Validation participants were used to select the learning rate.
+The calibration experiment starts with the trained EEGNet model and adapts its final classifier using 0, 4, or 8 labeled clips from each test participant’s run 4. It evaluates the adapted model on that participant’s clips from runs 8 and 12. The calibration clips are evenly divided between left- and right-hand imagery.
 
-| Labeled clips per person | Mean balanced accuracy across 17 test participants |
+| Labeled clips per participant | Mean balanced accuracy across 17 test participants |
 |---:|---:|
 | 0 | 58.92% |
 | 4 | 59.65% |
 | 8 | 59.86% |
 
-Eight clips yielded an average gain of **0.94 percentage points** over zero clips. Seven participants improved, five tied, and five declined. The zero-clip score differs from the 59.2% above because this experiment uses only the later runs and gives each participant equal weight.
+Using 8 clips increased the average balanced accuracy by 0.94 percentage points compared with using 0 clips. Seven participants improved, five tied, and five had lower scores.
 
-![Balanced accuracy with 0, 4, and 8 calibration clips. Gray lines represent individuals and the teal line shows their average.](reports/calibration_plot.png)
+The 58.92% result differs from the 59.2% EEGNet result above because the calibration experiment evaluates only runs 8 and 12 and averages the score across participants.
 
-The calibration study was designed after inspecting the initial test results. Its findings are exploratory and come from one participant split and one selection of calibration clips.
+This calibration study is exploratory. It was designed after the initial test results were inspected and uses one participant split and one selection of calibration clips.
 
-## Run the project
+## Requirements
 
-From the project root in PowerShell, with your Python environment active:
+- Python 3.10 or newer
+- Internet access for the initial EEG data download
+- No GPU is required; the scripts can run on a CPU
+
+## Installation
+
+Open a terminal in the repository’s main folder and run:
 
 ```powershell
-python -m pip install mne numpy scipy pandas matplotlib scikit-learn torch pooch
-New-Item -ItemType Directory -Force data/physionet | Out-Null
-python scripts/main.py
-python scripts/train_csp.py
-python scripts/train_eegnet.py
-python scripts/calibrate.py
-```
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install mne matplotlib numpy scikit-learn scipy pandas torch pooch
 
-The first script downloads the selected recordings and saves labeled clips in `data/processed/`. Close the example plot window to let preprocessing continue. All four scripts run on CPU. If the raw recordings, processed clips, participant split, and trained EEGNet checkpoint are already present, the last command reruns the calibration experiment on its own.
 
-The `reports/` folder contains the participant split, each model’s participant scores, the EEGNet training history and checkpoint, and the calibration scores and plot.
+If PowerShell blocks environment activation, run:
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
 
-## References
+Run the project
+Run these commands from the repository’s main folder:
+python main.py
+python train_csp.py
+python train_eegnet.py
+python calibrate.py
 
-- Schalk et al. [BCI2000: A General-Purpose Brain–Computer Interface System](https://doi.org/10.1109/TBME.2004.827072).
-- Lawhern et al. [EEGNet: A Compact Convolutional Neural Network for EEG-Based Brain–Computer Interfaces](https://doi.org/10.1088/1741-2552/aace8c).
+main.py downloads and preprocesses the recordings. It saves the processed data in data/processed/. It also opens a plot for the first participant; close the plot window so the script can continue processing the remaining participants.
+
+After preprocessing finishes, run the model scripts. They use the processed data and save their results under reports/. The calibration script requires the processed data and the trained EEGNet model.
+
+The initial download and preprocessing can take a while. Later runs can reuse the downloaded and processed data already on your computer.
+Repository contents
+- main.py — downloads and preprocesses the EEG recordings.
+- train_csp.py — trains and evaluates the CSP + LDA model.
+- train_eegnet.py — trains and evaluates the EEGNet-style CNN.
+- calibrate.py — runs the brief participant-calibration experiment.
+- data/ — downloaded and processed data created when the scripts run; not included in this repository.
+- reports/ — plots, model outputs, and participant-level results created when the scripts run.
