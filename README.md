@@ -69,7 +69,7 @@ This calibration study is exploratory. It was designed after the initial test re
 - Python 3.10 or newer
 - Internet access for the initial EEG data download
 - No GPU is required; the scripts can run on a CPU
-
+  
 ## Installation
 
 Open a terminal in the repository’s main folder and run:
@@ -78,8 +78,7 @@ Open a terminal in the repository’s main folder and run:
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install mne matplotlib numpy scikit-learn scipy pandas torch pooch
-
+python -m pip install mne matplotlib numpy scikit-learn scipy pandas torch pooch```
 
 If PowerShell blocks environment activation, run:
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
@@ -92,15 +91,15 @@ python train_csp.py
 python train_eegnet.py
 python calibrate.py
 
-main.py downloads and preprocesses the recordings. It saves the processed data in data/processed/. It also opens a plot for the first participant; close the plot window so the script can continue processing the remaining participants.
+main.py downloads and preprocesses the recordings. It saves the processed data in data/processed/ and opens a plot for the first participant. Close the plot window so the script can continue.
 
-After preprocessing finishes, run the model scripts. They use the processed data and save their results under reports/. The calibration script requires the processed data and the trained EEGNet model.
+After preprocessing finishes, run the model scripts. They save their results under reports/. The calibration script requires the processed data and trained EEGNet model.
 
-The initial download and preprocessing can take a while. Later runs can reuse the downloaded and processed data already on your computer.
+The initial download and preprocessing may take a while. Later runs can reuse the downloaded and processed data on your computer.
 Repository contents
 - main.py — downloads and preprocesses the EEG recordings.
 - train_csp.py — trains and evaluates the CSP + LDA model.
 - train_eegnet.py — trains and evaluates the EEGNet-style CNN.
-- calibrate.py — runs the brief participant-calibration experiment.
-- data/ — downloaded and processed data created when the scripts run; not included in this repository.
-- reports/ — plots, model outputs, and participant-level results created when the scripts run.
+- calibrate.py — runs the participant-calibration experiment.
+- data/ — downloaded and processed data; not included in this repository.
+- reports/ — plots, model outputs, and participant-level results.
