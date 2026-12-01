@@ -7,7 +7,7 @@ from mne.datasets import eegbci
 from mne.io import concatenate_raws, read_raw_edf
 
 SUBJECTS = list(range(1, 110))
-PROJECT_DIR = Path(__file__).resolve().parent.parent
+PROJECT_DIR = Path(__file__).resolve().parent
 DATA_DIR = PROJECT_DIR / "data" / "physionet"
 OUTPUT_DIR = PROJECT_DIR / "data" / "processed"
 REPORTS_DIR = PROJECT_DIR / "reports"
